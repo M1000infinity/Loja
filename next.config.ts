@@ -2,17 +2,7 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-/**
- * Content Security Policy.
- *
- * Next.js injeta scripts inline de bootstrap/hidratação; por isso
- * `script-src` precisa de 'unsafe-inline'. Em troca:
- *  - nada de eval em produção;
- *  - conexões limitadas à própria origem (+ WhatsApp só como link);
- *  - imagens externas (https) para banners/fotos;
- *  - `frame-ancestors 'none'` impede clickjacking do painel.
- * Em desenvolvimento libera eval/websocket do HMR.
- */
+/** Política de segurança de conteúdo e cabeçalhos HTTP. */
 const csp = [
   "default-src 'self'",
   isDev
@@ -28,8 +18,6 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  // Produção: ninguém incorpora o site (anti-clickjacking). Em dev o preview
-  // roda dentro de um iframe do ambiente, então liberamos apenas o host dele.
   isDev ? "frame-ancestors 'self' https://*.e2b.app" : "frame-ancestors 'none'",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
@@ -55,8 +43,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["**.e2b.app", "localhost"],
   poweredByHeader: false,
   images: {
-    // Uploads vêm do próprio /api/media; links https externos são exibidos
-    // como <img>, sem passar pelo otimizador (evita SSRF no servidor).
+    // Imagens externas são exibidas diretamente, sem otimizador no servidor.
     unoptimized: true,
   },
   async headers() {
