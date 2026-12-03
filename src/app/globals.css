@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0b0a09;
+  --color-surface: #151311;
+  --color-surface-2: #1c1916;
+  --color-line: #2b2620;
+  --color-neon: #d8a24a;
+  --color-neon-soft: #f0c778;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Poppins", system-ui, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: auto;
+}
+
+body {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(216, 162, 74, 0.08), transparent 60%),
+    radial-gradient(700px 500px at -10% 10%, rgba(146, 74, 44, 0.12), transparent 60%),
+    var(--color-background);
+  color: #f3efe8;
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--color-neon);
+  color: #161006;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-neon);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3a332a transparent;
+}
+
+/* ---------- Formulários / botões ---------- */
+.input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: #100e0c;
+  padding: 0.72rem 0.95rem;
+  font-size: 0.9rem;
+  color: #f3efe8;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.input:focus {
+  border-color: var(--color-neon);
+  box-shadow: 0 0 0 3px rgba(216, 162, 74, 0.14);
+  background: #13100d;
+}
+.input::placeholder {
+  color: #71685b;
+}
+.input[readonly] {
+  color: #a89e8e;
+  background: #0e0c0a;
+  cursor: not-allowed;
+}
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e7b65f, #c98a35);
+  padding: 0.72rem 1.35rem;
+  font-weight: 700;
+  font-size: 0.86rem;
+  letter-spacing: 0.01em;
+  color: #1a1206;
+  cursor: pointer;
+  box-shadow: 0 10px 26px -14px rgba(216, 162, 74, 0.8);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s,
+    filter 0.2s;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow: 0 16px 36px -14px rgba(216, 162, 74, 0.75);
+}
+.btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.btn-ghost {
+  background: transparent;
+  color: #ece5d9;
+  border: 1px solid #3a332a;
+  box-shadow: none;
+}
+.btn-ghost:hover {
+  border-color: var(--color-neon);
+  color: var(--color-neon-soft);
+  box-shadow: none;
+}
+.btn-danger {
+  background: transparent;
+  color: #ff8a7a;
+  border: 1px solid #51251d;
+  box-shadow: none;
+}
+.btn-danger:hover {
+  box-shadow: none;
+}
+
+/* Link com sublinhado animado */
+.link-u {
+  position: relative;
+}
+.link-u::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: var(--color-neon);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.link-u:hover::after,
+.link-u[aria-current="page"]::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* ---------- Fundo decorativo ---------- */
+.bg-grid {
+  background-image: linear-gradient(
+      to right,
+      rgba(216, 162, 74, 0.06) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(216, 162, 74, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at center, #000 25%, transparent 72%);
+}
+
+/* ---------- Sistema de animação (GSAP) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+  }
+  [data-split]:not([data-revealed]) .split-inner {
+    transform: translateY(110%);
+  }
+}
+
+.split-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.split-inner {
+  display: inline-block;
+  will-change: transform;
+}
+
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-page-in {
+  animation: page-in 0.45s ease-out both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 0.45s ease-out both;
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.animate-pop-in {
+  animation: pop-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes img-reveal {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0% 0); }
+}
+@keyframes img-zoom {
+  from { transform: scale(1.25); }
+  to { transform: scale(1); }
+}
+.animate-img-reveal {
+  animation: img-reveal 1.2s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+.animate-img-zoom {
+  animation: img-zoom 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+.check-draw {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: draw 0.7s 0.35s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes ring {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to { transform: scale(1); opacity: 1; }
+}
+.check-ring {
+  animation: ring 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+.pulse-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #25d366;
+  animation: pulse-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  z-index: -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
