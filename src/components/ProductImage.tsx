@@ -18,7 +18,7 @@ export default function ProductImage({
   }
   return (
     <div
-      className={`flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_40%,rgba(57,255,20,0.10),transparent_60%)] text-neutral-700 ${className}`}
+      className={`flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_50%_40%,rgba(216,162,74,0.12),transparent_60%)] text-neutral-700 ${className}`}
       role="img"
       aria-label={alt}
     >

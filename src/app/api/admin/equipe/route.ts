@@ -1,7 +1,7 @@
 import { getAdminUser, isOwner } from "@/lib/auth";
 import { verifyCsrf } from "@/lib/csrf";
 import { redirectTo, redirectWithError, redirectWithSuccess } from "@/lib/adminUrl";
-import { isSameOriginRequest } from "@/lib/security";
+import { isSameOriginRequest } from "@/lib/http";
 import { createStaff, removeStaff } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,8 @@ export async function POST(req: Request) {
     );
   if (!isSameOriginRequest(req)) return redirectWithError(req, PATH, "Origem não permitida.");
 
-  const fd = await req.formData();
+  const fd = await req.formData().catch(() => null);
+  if (!fd) return redirectWithError(req, PATH, "Requisição inválida.");
   if (!(await verifyCsrf(req, fd)))
     return redirectWithError(
       req,

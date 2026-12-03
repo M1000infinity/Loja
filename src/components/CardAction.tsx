@@ -6,6 +6,7 @@ import { Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { flyToCart } from "@/lib/fly";
 import { canPurchase, stockQuantity } from "@/lib/stock";
+import { track } from "@/components/analytics/track";
 
 type Props = {
   product: {
@@ -14,6 +15,7 @@ type Props = {
     name: string;
     imageUrl: string | null;
     priceCents: number;
+    compareAtPriceCents?: number | null;
     stockStatus: string | null;
     stockQuantity?: number | null;
     hasVariants: boolean;
@@ -53,8 +55,10 @@ const status = product.stockStatus ?? "available";
           name: product.name,
           imageUrl: product.imageUrl,
           unitPriceCents: product.priceCents,
+          compareAtPriceCents: product.compareAtPriceCents ?? null,
           stockQuantity: stockQuantity(product),
         });
+        track("add_to_cart", product.id);
         setAdded(true);
         setTimeout(() => setAdded(false), 1600);
         flyToCart(ref.current, openCart);

@@ -97,16 +97,37 @@ export default async function AdminProducts({
               </option>
             ))}
           </select>
-          <input
-            name="price"
-            placeholder="Preço em R$ * (ex.: 99,90)"
-            required
-            inputMode="decimal"
-            className="input"
-            defaultValue={
-              editing ? (editing.priceCents / 100).toFixed(2).replace(".", ",") : ""
-            }
-          />
+          <label className="block text-sm">
+            <span className="mb-1 block text-neutral-400">Preço atual (Por) *</span>
+            <input
+              name="price"
+              placeholder="Ex.: 179,00"
+              required
+              inputMode="decimal"
+              className="input"
+              defaultValue={
+                editing ? (editing.priceCents / 100).toFixed(2).replace(".", ",") : ""
+              }
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block text-neutral-400">Preço anterior (De)</span>
+            <input
+              name="compareAtPrice"
+              placeholder="Ex.: 200,00 (opcional)"
+              inputMode="decimal"
+              className="input"
+              defaultValue={
+                editing?.compareAtPriceCents
+                  ? (editing.compareAtPriceCents / 100).toFixed(2).replace(".", ",")
+                  : ""
+              }
+            />
+            <span className="mt-1 block text-xs text-neutral-500">
+              Deixe vazio para não exibir desconto. O valor precisa ser maior que o
+              preço atual.
+            </span>
+          </label>
           <input
             name="variant"
             placeholder="Variantes (separadas por vírgula)"
@@ -277,7 +298,19 @@ export default async function AdminProducts({
                   )}
                 </td>
                 <td className="p-3 text-neutral-400">{categoryName ?? "—"}</td>
-                <td className="p-3">{formatBRL(p.priceCents)}</td>
+                <td className="p-3">
+                  {p.compareAtPriceCents && p.compareAtPriceCents > p.priceCents && (
+                    <span className="block text-xs text-neutral-500 line-through">
+                      {formatBRL(p.compareAtPriceCents)}
+                    </span>
+                  )}
+                  <span className="font-semibold text-neon">{formatBRL(p.priceCents)}</span>
+                  {p.compareAtPriceCents && p.compareAtPriceCents > p.priceCents && (
+                    <span className="ml-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      −{Math.round(((p.compareAtPriceCents - p.priceCents) / p.compareAtPriceCents) * 100)}%
+                    </span>
+                  )}
+                </td>
                 <td className="p-3">
                   <span className={p.stockQuantity > 0 ? "text-neon" : "text-red-400"}>
                     {p.stockQuantity}

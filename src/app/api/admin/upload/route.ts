@@ -1,7 +1,7 @@
 import { getAdminUser, isOwner } from "@/lib/auth";
 import { verifyCsrf } from "@/lib/csrf";
 import { saveMedia } from "@/lib/media";
-import { bodyTooLarge, isSameOriginRequest, jsonError, jsonNoStore } from "@/lib/security";
+import { bodyTooLarge, isSameOriginRequest, jsonError, jsonNoStore } from "@/lib/http";
 import { checkRateLimit, hitRateLimit, rateLimitKey } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";

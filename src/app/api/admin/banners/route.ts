@@ -4,7 +4,7 @@ import { banners } from "@/db/schema";
 import { getAdminUser, isOwner } from "@/lib/auth";
 import { verifyCsrf } from "@/lib/csrf";
 import { redirectTo, redirectWithError, redirectWithSuccess } from "@/lib/adminUrl";
-import { cleanText, isSameOriginRequest, safePublicUrl } from "@/lib/security";
+import { cleanText, isSameOriginRequest, safePublicUrl } from "@/lib/http";
 import { isUploadedMediaPath } from "@/lib/mediaPath";
 import { nextBannerOrder, findBanner } from "@/lib/banners";
 
@@ -21,7 +21,8 @@ export async function POST(req: Request) {
   if (!isOwner(user)) return redirectTo(req, "/admin/produtos");
   if (!isSameOriginRequest(req)) return redirectWithError(req, PATH, "Origem não permitida.");
 
-  const fd = await req.formData();
+  const fd = await req.formData().catch(() => null);
+  if (!fd) return redirectWithError(req, PATH, "Requisição inválida.");
   if (!(await verifyCsrf(req, fd))) return redirectWithError(req, PATH, CSRF_MSG);
 
   const intent = String(fd.get("intent") ?? "save");
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   if (!imageUrl)
     return redirectWithError(req, PATH, "Envie uma imagem do seu computador para o banner.");
 
-  // Botão: só caminho interno ou https. Sem javascript:/data:.
+  // Botão: caminho interno ou endereço https.
   let ctaHref: string | null = null;
   if (ctaHrefRaw) {
     if (ctaHrefRaw.startsWith("/")) {

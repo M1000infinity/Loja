@@ -15,7 +15,9 @@ export default async function AdminSettings() {
     ["STORE_NAME", "Nome exibido no site", s.storeName, true],
     ["PIX_KEY", "Chave Pix exibida após a reserva", s.pixKey ? "configurada" : "não configurada", !!s.pixKey],
     ["DELIVERY_CITY", "Cidade/região de atendimento", s.delivery.city, true],
-    ["DELIVERY_FEE / DELIVERY_DAYS", "Legado: não são usados no checkout atual", "entrega combinada pelo WhatsApp", true],
+    ["DELIVERY_CEP", "CEP da entrega padrão", s.delivery.cepFormatted, true],
+    ["FRETE", "Política atual", "Grátis", true],
+    ["DELIVERY_DAYS", "Prazo estimado da entrega padrão (dias)", String(s.delivery.days), true],
   ];
 
   return (
@@ -49,10 +51,10 @@ export default async function AdminSettings() {
       </div>
 
       <div className="rounded-xl border border-line bg-surface p-5 text-sm text-neutral-400">
-        <p className="mb-1 font-semibold text-white">Entrega combinada</p>
-        O checkout não pede CPF nem endereço. Entrega/retirada e eventual taxa de
-        deslocamento são combinadas pelo WhatsApp. Cidade de referência: {s.delivery.city}/
-        {s.delivery.uf}.
+        <p className="mb-1 font-semibold text-white">Duas formas de entrega</p>
+        O cliente escolhe a <strong>entrega padrão</strong> (com endereço) ou
+        <strong> combinar outra forma</strong>, em que ele fala com a loja pelo
+        WhatsApp depois do pagamento. O frete é grátis e o checkout não pede CPF.
       </div>
     </div>
   );

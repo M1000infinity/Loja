@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { productComments, products } from "@/db/schema";
+import { refreshProductRating } from "@/lib/reviews";
 import {
   bodyTooLarge,
   cleanMultiline,
@@ -8,7 +9,7 @@ import {
   isSameOriginRequest,
   jsonError,
   jsonNoStore,
-} from "@/lib/security";
+} from "@/lib/http";
 import { checkRateLimit, hitRateLimit, rateLimitKey } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
   const productId = typeof body?.productId === "string" ? body.productId : "";
   const authorName = cleanText(body?.authorName, 60);
   const content = cleanMultiline(body?.content, 1000);
+  const rating = Math.floor(Number(body?.rating));
   // Honeypot: campo invisível que só robôs preenchem.
   const website = typeof body?.website === "string" ? body.website : "";
 
@@ -33,6 +35,8 @@ export async function POST(req: Request) {
     return jsonError("Produto inválido.", 400);
   if (authorName.length < 2) return jsonError("Informe seu nome.", 400);
   if (content.length < 3) return jsonError("Escreva um comentário.", 400);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5)
+    return jsonError("Escolha uma nota de 1 a 5 estrelas.", 400);
   if (website) return jsonNoStore({ ok: true });
 
   const [product] = await db
@@ -47,6 +51,7 @@ export async function POST(req: Request) {
     productId,
     authorName,
     content,
+    rating,
     isApproved: false,
   });
 

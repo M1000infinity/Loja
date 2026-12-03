@@ -4,7 +4,7 @@ import { products, reservationItems, reservations } from "@/db/schema";
 import { getAdminUser, isOwner } from "@/lib/auth";
 import { verifyCsrf } from "@/lib/csrf";
 import { redirectTo, redirectWithError, redirectWithSuccess } from "@/lib/adminUrl";
-import { isSameOriginRequest } from "@/lib/security";
+import { isSameOriginRequest } from "@/lib/http";
 import {
   canTransition,
   RESERVATION_STATUSES,
@@ -26,7 +26,8 @@ export async function POST(req: Request) {
     return redirectWithError(req, PATH, "Somente o admin principal pode alterar o status das vendas.");
   if (!isSameOriginRequest(req)) return redirectWithError(req, PATH, "Origem não permitida.");
 
-  const fd = await req.formData();
+  const fd = await req.formData().catch(() => null);
+  if (!fd) return redirectWithError(req, PATH, "Requisição inválida.");
   const id = String(fd.get("id") ?? "").trim();
   const status = String(fd.get("status") ?? "");
 

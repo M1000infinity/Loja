@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  *    Sem SETUP_TOKEN configurado o endpoint fica fechado (404-ish 401).
  *  - Em desenvolvimento: liberado para facilitar o primeiro acesso local.
  *
- * Nunca cria catálogo de exemplo em produção.
+ * Em produção, não cria catálogo de exemplo.
  */
 export async function GET(req: Request) {
   const isProd = process.env.NODE_ENV === "production";

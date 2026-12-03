@@ -32,7 +32,7 @@ function SearchForm({ className = "" }: { className?: string }) {
           type="search"
           placeholder="Buscar produtos"
           aria-label="Buscar produtos"
-          className="input !rounded-full !pl-9"
+          className="input !rounded-full !border-line !bg-surface !py-2.5 !pl-9"
         />
       </div>
     </form>
@@ -110,7 +110,7 @@ export default function HeaderClient({
     <>
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 border-b border-line bg-background/85 backdrop-blur-xl"
+        className="sticky top-0 z-40 border-b border-line/80 bg-background/90 backdrop-blur-xl"
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4">
           <button
@@ -120,7 +120,7 @@ export default function HeaderClient({
           >
             <Menu size={22} />
           </button>
-          <Link href="/" className="font-display text-xl font-bold tracking-tight">
+          <Link href="/" className="font-display text-2xl font-bold tracking-tight">
             {storeName}
             <span className="text-neon">.</span>
           </Link>
@@ -137,7 +137,7 @@ export default function HeaderClient({
             {itemCount > 0 && (
               <span
                 ref={badgeRef}
-                className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-neon px-1 text-[11px] font-bold text-black"
+                className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-neon px-1 text-[11px] font-bold text-[#1a1206]"
               >
                 {itemCount}
               </span>

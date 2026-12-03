@@ -82,9 +82,28 @@ export default async function AdminReservations({
                     ))}
                 </td>
                 <td className="p-3 text-xs text-neutral-300">
-                  <div>A combinar pelo WhatsApp</div>
-                  {r.deliveryNote && (
-                    <div className="text-neutral-500">Pref.: {r.deliveryNote}</div>
+                  {r.deliveryMethod === "standard" ? (
+                    <>
+                      <div className="font-medium text-neon">Entrega padrão</div>
+                      <div>
+                        {r.address}, {r.number}
+                        {r.complement ? ` (${r.complement})` : ""}
+                      </div>
+                      <div>
+                        {r.neighborhood} · {r.city}/{r.uf}
+                        {r.cep ? ` · CEP ${r.cep}` : ""}
+                      </div>
+                      {r.referencePoint && (
+                        <div className="text-neutral-500">Ref.: {r.referencePoint}</div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="font-medium text-amber-300">Combinar pelo WhatsApp</div>
+                      {r.deliveryNote && (
+                        <div className="text-neutral-500">Pref.: {r.deliveryNote}</div>
+                      )}
+                    </>
                   )}
                 </td>
                 <td className="p-3">
@@ -95,7 +114,14 @@ export default async function AdminReservations({
                     </div>
                   ) : null}
                 </td>
-                <td className="p-3">{formatBRL(r.totalCents)}</td>
+                <td className="p-3">
+                  {formatBRL(r.totalCents)}
+                  {(r.discountCents ?? 0) > 0 && (
+                    <div className="text-xs text-emerald-400">
+                      cupom {r.couponCode}: −{formatBRL(r.discountCents ?? 0)}
+                    </div>
+                  )}
+                </td>
                 <td className="p-3">
                   {owner ? (
                     <form method="post" action="/api/admin/reservas" className="flex gap-1">

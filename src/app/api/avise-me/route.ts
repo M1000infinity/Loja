@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { notifyRequests, products } from "@/db/schema";
 import { onlyDigits } from "@/lib/validation";
-import { bodyTooLarge, isSameOriginRequest, jsonError, jsonNoStore } from "@/lib/security";
+import { bodyTooLarge, isSameOriginRequest, jsonError, jsonNoStore } from "@/lib/http";
 import { checkRateLimit, hitRateLimit, rateLimitKey } from "@/lib/rateLimit";
 
 const WINDOW_MS = 60 * 60 * 1000;

@@ -41,7 +41,7 @@ export async function GET(req: Request) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(145deg, #0a0a0a 0%, #141414 55%, #0f1a0d 100%)",
+          background: "linear-gradient(145deg, #0b0a09 0%, #15110b 55%, #1d1508 100%)",
         }}
       >
         <div
@@ -52,8 +52,8 @@ export async function GET(req: Request) {
             alignItems: "center",
             justifyContent: "center",
             borderRadius: Math.round(inner * 0.28),
-            border: `${Math.max(2, Math.round(size * 0.012))}px solid #39ff14`,
-            color: "#39ff14",
+            border: `${Math.max(2, Math.round(size * 0.012))}px solid #d8a24a`,
+            color: "#f0c778",
             fontSize: Math.round(inner * (text.length > 2 ? 0.34 : 0.42)),
             fontWeight: 800,
             letterSpacing: -1,

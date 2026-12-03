@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { MapPin, QrCode, Truck } from "lucide-react";
 import { db } from "@/db";
 import { categories, products } from "@/db/schema";
@@ -9,6 +9,12 @@ import { getSettings, whatsappUrl } from "@/lib/config";
 import { formatBRL, formatDate, parseLines, parseVariants } from "@/lib/format";
 import { canPurchase, stockBadge, stockLabel, stockQuantity } from "@/lib/stock";
 import { listApprovedComments } from "@/lib/comments";
+import { recommendationsForProduct } from "@/lib/recommendations";
+import { ratingLabel } from "@/lib/reviews";
+import Stars from "@/components/reviews/Stars";
+import TrackEvent from "@/components/analytics/TrackEvent";
+import PriceTag from "@/components/pricing/PriceTag";
+import DiscountBadge from "@/components/pricing/DiscountBadge";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import SectionHeader from "@/components/ui/SectionHeader";
 import AnimatedText from "@/components/motion/AnimatedText";
@@ -49,23 +55,13 @@ export default async function ProductPage({ params }: { params: Params }) {
   const { p } = row;
   const { whatsapp, delivery } = getSettings();
 
-  const related = p.categoryId
-    ? await db
-        .select()
-        .from(products)
-        .where(
-          and(
-            eq(products.categoryId, p.categoryId),
-            eq(products.isActive, true),
-            ne(products.id, p.id),
-          ),
-        )
-        .orderBy(desc(products.createdAt))
-        .limit(4)
-    : [];
-
+  const [related, comments] = await Promise.all([
+    recommendationsForProduct(p.id, p.categoryId, 4),
+    listApprovedComments(p.id),
+  ]);
   const status = stockBadge(p);
-  const comments = await listApprovedComments(p.id);
+  const rating = p.ratingAverage / 100;
+  const ratingCount = p.ratingCount;
   const images = [p.imageUrl, ...parseLines(p.gallery)].filter(
     (x): x is string => !!x,
   );
@@ -107,8 +103,8 @@ export default async function ProductPage({ params }: { params: Params }) {
       label: "Entrega e pagamento",
       content: (
         <ul className="space-y-2">
-          <li>A entrega ou retirada é combinada com a loja pelo WhatsApp.</li>
-          <li>Você não precisa informar CPF nem endereço no site.</li>
+          <li>Escolha a entrega padrão ou combine outra forma pelo WhatsApp.</li>
+          <li>Você não precisa informar CPF no site.</li>
           <li>Pagamento por Pix ou dinheiro. Cartão não disponível.</li>
         </ul>
       ),
@@ -123,8 +119,11 @@ export default async function ProductPage({ params }: { params: Params }) {
             id: c.id,
             authorName: c.authorName,
             content: c.content,
+            rating: c.rating,
             createdAt: (c.createdAt ?? new Date()).toISOString(),
           }))}
+          average={rating}
+          count={ratingCount}
         />
       ),
     },
@@ -132,6 +131,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   return (
     <div className="pb-4">
+      <TrackEvent type="view_item" productId={p.id} />
       <Breadcrumb
         items={[
           { label: "Início", href: "/" },
@@ -144,7 +144,13 @@ export default async function ProductPage({ params }: { params: Params }) {
 
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
         <div className="space-y-6">
-          <Gallery images={images} name={p.name} />
+          <div className="relative">
+            <Gallery images={images} name={p.name} />
+            <DiscountBadge
+              priceCents={p.priceCents}
+              compareAtCents={p.compareAtPriceCents}
+            />
+          </div>
           {p.videoUrl && <ProductVideo src={p.videoUrl} name={p.name} />}
         </div>
 
@@ -170,12 +176,32 @@ export default async function ProductPage({ params }: { params: Params }) {
             className="mt-3 text-3xl font-bold leading-tight sm:text-4xl"
           />
 
+          {ratingCount > 0 && (
+            <a
+              href="#avaliacoes"
+              data-reveal=""
+              data-delay="0.25"
+              className="mt-3 inline-flex items-center gap-2"
+            >
+              <Stars value={rating} size={16} />
+              <span className="text-sm text-neutral-400">
+                {ratingLabel(p.ratingAverage)} · {ratingCount}{" "}
+                {ratingCount === 1 ? "avaliação" : "avaliações"}
+              </span>
+            </a>
+          )}
+
           <div data-reveal="" data-delay="0.35" className="mt-5">
-            <p className="font-display text-4xl font-bold text-neon">{formatBRL(p.priceCents)}</p>
+            <PriceTag
+              priceCents={p.priceCents}
+              compareAtCents={p.compareAtPriceCents}
+              size="lg"
+              showSavings
+            />
             <p className="mt-1 text-sm text-neutral-500">
               {status === "preorder" && p.expectedDate
                 ? `Previsto para ${formatDate(p.expectedDate)} · Pix ou dinheiro`
-                : "à vista no Pix ou dinheiro"}
+                : "à vista no Pix ou dinheiro · frete grátis"}
             </p>
           </div>
 
@@ -193,6 +219,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 name: p.name,
                 imageUrl: p.imageUrl,
                 priceCents: p.priceCents,
+                compareAtPriceCents: p.compareAtPriceCents,
                 stockStatus: p.stockStatus ?? "available",
                 stockQuantity: p.stockQuantity,
                 expectedDate: p.expectedDate,
@@ -210,7 +237,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             <div className="flex gap-3 rounded-2xl border border-line bg-surface p-4">
               <Truck size={20} className="mt-0.5 shrink-0 text-neon" />
               <div>
-                <p className="text-sm font-semibold">Entrega ou retirada combinada</p>
+                <p className="text-sm font-semibold">Frete grátis</p>
                 <p className="text-xs text-neutral-500">
                   {stockQuantity(p)} {stockQuantity(p) === 1 ? "unidade disponível" : "unidades disponíveis"}
                   {canPurchase(p) ? "" : " · esgotado"}
@@ -227,25 +254,26 @@ export default async function ProductPage({ params }: { params: Params }) {
             <div className="flex gap-3 rounded-2xl border border-line bg-surface p-4 sm:col-span-2">
               <MapPin size={20} className="mt-0.5 shrink-0 text-neon" />
               <p className="text-xs text-neutral-400">
-                Depois da reserva, combine <b className="text-white">local, entrega ou retirada</b>{" "}
-                com a loja pelo WhatsApp. Não pedimos CPF nem endereço no site.
+                Escolha a <b className="text-white">entrega padrão</b> ou combine
+                outra forma de entrega/retirada com a loja pelo WhatsApp. Não pedimos
+                CPF no site.
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="mt-16">
+      <div className="mt-16" id="avaliacoes">
         <ProductTabs tabs={tabs} />
       </div>
 
       {related.length > 0 && (
         <section className="pt-20">
           <SectionHeader
-            eyebrow="Mais opções"
-            title="Você também pode gostar"
-            href={`/categoria/${row.categorySlug}`}
-            linkLabel="Ver categoria"
+            eyebrow="Para acompanhar"
+            title="Complete seu pedido"
+            href="/produtos"
+            linkLabel="Ver mais"
           />
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {related.map((r) => (

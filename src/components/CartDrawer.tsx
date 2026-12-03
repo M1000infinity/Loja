@@ -73,7 +73,15 @@ export default function CartDrawer() {
                 {i.name}
               </Link>
               {i.variant && <p className="text-xs text-neutral-500">{i.variant}</p>}
-              <p className="text-sm text-neon">{formatBRL(i.unitPriceCents)}</p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {i.compareAtPriceCents &&
+                  i.compareAtPriceCents > i.unitPriceCents && (
+                    <span className="text-[11px] text-neutral-500 line-through">
+                      {formatBRL(i.compareAtPriceCents)}
+                    </span>
+                  )}
+                <p className="text-sm text-neon">{formatBRL(i.unitPriceCents)}</p>
+              </div>
               <div className="mt-2 flex items-center gap-2">
                 <button
                   aria-label="Diminuir"

@@ -1,15 +1,20 @@
 import { count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { categories, products, reservations } from "@/db/schema";
+import { categories, productComments, products, reservations } from "@/db/schema";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { requireOwner } from "@/lib/auth";
+import Link from "next/link";
 
 export default async function AdminDashboard() {
   await requireOwner();
-  const [[p], [c], [r], recent] = await Promise.all([
+  const [[p], [c], [r], [pendingComments], recent] = await Promise.all([
     db.select({ v: count() }).from(products),
     db.select({ v: count() }).from(categories),
     db.select({ v: count() }).from(reservations).where(eq(reservations.status, "pending")),
+    db
+      .select({ v: count() })
+      .from(productComments)
+      .where(eq(productComments.isApproved, false)),
     db.select().from(reservations).orderBy(desc(reservations.createdAt)).limit(5),
   ]);
 
@@ -29,6 +34,31 @@ export default async function AdminDashboard() {
             <p className="mt-1 text-3xl font-bold text-neon">{value}</p>
           </div>
         ))}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Link
+          href="/admin/metricas"
+          className="rounded-xl border border-line bg-surface p-5 transition-colors hover:border-neon"
+        >
+          <p className="text-sm text-neutral-400">Funil e vendas</p>
+          <p className="mt-1 font-semibold text-neon">Ver métricas →</p>
+        </Link>
+        <Link
+          href="/admin/comentarios"
+          className="rounded-xl border border-line bg-surface p-5 transition-colors hover:border-neon"
+        >
+          <p className="text-sm text-neutral-400">Avaliações pendentes</p>
+          <p className="mt-1 text-3xl font-bold text-neon">{pendingComments.v}</p>
+          <p className="mt-1 text-xs text-neutral-500">Moderar avaliações →</p>
+        </Link>
+        <Link
+          href="/admin/produtos"
+          className="rounded-xl border border-line bg-surface p-5 transition-colors hover:border-neon"
+        >
+          <p className="text-sm text-neutral-400">Catálogo</p>
+          <p className="mt-1 font-semibold text-neon">Gerenciar produtos →</p>
+        </Link>
       </div>
 
       <section>

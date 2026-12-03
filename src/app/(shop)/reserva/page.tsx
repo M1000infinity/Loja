@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import AnimatedText from "@/components/motion/AnimatedText";
 import CheckoutForm from "@/components/checkout/CheckoutForm";
+import { getSettings } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Finalizar reserva" };
 
 export default function ReservationPage() {
+  const { delivery, whatsapp } = getSettings();
   return (
     <>
       <Breadcrumb
@@ -22,7 +24,16 @@ export default function ReservationPage() {
           className="text-3xl font-bold sm:text-4xl"
         />
       </div>
-      <CheckoutForm />
+      <CheckoutForm
+        delivery={{
+          cepFormatted: delivery.cepFormatted,
+          city: delivery.city,
+          uf: delivery.uf,
+          feeCents: delivery.feeCents,
+          days: delivery.days,
+        }}
+        whatsapp={whatsapp}
+      />
     </>
   );
 }

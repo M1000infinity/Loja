@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { Lock, MessageCircle } from "lucide-react";
 import { db } from "@/db";
-import { reservationItems, reservations } from "@/db/schema";
+import { products, reservationItems, reservations } from "@/db/schema";
 import { getSettings, whatsappUrl } from "@/lib/config";
 import { buildPixCode } from "@/lib/pix";
 import QRCode from "qrcode";
@@ -76,9 +76,28 @@ export default async function ReservationConfirmation({
     .from(reservationItems)
     .where(eq(reservationItems.reservationId, id));
 
+  const productIds = [...new Set(items.map((i) => i.productId).filter((v): v is string => !!v))];
+  const productRows = productIds.length
+    ? await db
+        .select({ id: products.id, slug: products.slug, name: products.name })
+        .from(products)
+        .where(inArray(products.id, productIds))
+    : [];
+  const productSlug = new Map(productRows.map((p) => [p.id, p.slug]));
+
   const { whatsapp, pixKey } = getSettings();
   const code = r.id.slice(0, 8).toUpperCase();
   const isPix = r.paymentMethod === "pix";
+  const standard = r.deliveryMethod !== "to_arrange";
+  const addressLine = [
+    r.address,
+    r.number,
+    r.complement,
+    r.neighborhood,
+    r.city && r.uf ? `${r.city}/${r.uf}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   const message = [
     `Olá! Acabei de fazer a reserva *#${code}*.`,
@@ -90,13 +109,20 @@ export default async function ReservationConfirmation({
         } — ${formatBRL(i.unitPriceCents * i.quantity)}`,
     ),
     "",
+    (r.discountCents ?? 0) > 0
+      ? `Desconto${r.couponCode ? ` (${r.couponCode})` : ""}: −${formatBRL(
+          r.discountCents ?? 0,
+        )}`
+      : "",
     `Total: ${formatBRL(r.totalCents)}`,
     `Pagamento: ${PAYMENT_LABEL[r.paymentMethod]}${
       !isPix && r.changeForCents
         ? ` (troco para ${formatBRL(r.changeForCents)})`
         : ""
     }`,
-    "Entrega/retirada: a combinar pelo WhatsApp",
+    standard
+      ? `Entrega padrão: ${addressLine} (frete grátis)`
+      : "Entrega/retirada: combinar pelo WhatsApp após o pagamento",
     r.deliveryNote ? `Preferência: ${r.deliveryNote}` : "",
     `Instagram: ${r.buyerInstagram}`,
   ]
@@ -171,6 +197,18 @@ export default async function ReservationConfirmation({
               </li>
             ))}
           </ul>
+          <div className="mt-3 flex justify-between border-t border-line pt-3">
+            <span className="text-neutral-400">Frete</span>
+            <span className="text-emerald-400">Grátis</span>
+          </div>
+          {(r.discountCents ?? 0) > 0 && (
+            <div className="mt-2 flex justify-between text-emerald-400">
+              <span>
+                Desconto{r.couponCode ? ` (${r.couponCode})` : ""}
+              </span>
+              <span>−{formatBRL(r.discountCents ?? 0)}</span>
+            </div>
+          )}
           <div className="mt-3 flex justify-between border-t border-line pt-3 text-lg font-bold">
             <span>Total</span>
             <span className="text-neon">{formatBRL(r.totalCents)}</span>
@@ -189,14 +227,41 @@ export default async function ReservationConfirmation({
               <dd>{r.buyerWhatsapp}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="shrink-0 text-neutral-400">Entrega/retirada</dt>
-              <dd className="text-right">A combinar pelo WhatsApp</dd>
+              <dt className="shrink-0 text-neutral-400">Entrega</dt>
+              <dd className="text-right">
+                {standard ? "Entrega padrão" : "Combinar pelo WhatsApp"}
+              </dd>
             </div>
-            {r.deliveryNote && (
-              <div className="flex justify-between gap-4">
-                <dt className="shrink-0 text-neutral-400">Preferência</dt>
-                <dd className="text-right">{r.deliveryNote}</dd>
-              </div>
+            {standard ? (
+              <>
+                <div className="flex justify-between gap-4">
+                  <dt className="shrink-0 text-neutral-400">Endereço</dt>
+                  <dd className="text-right">{addressLine || "—"}</dd>
+                </div>
+                {r.cep && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="shrink-0 text-neutral-400">CEP</dt>
+                    <dd className="text-right">
+                      {r.cep.length === 8
+                        ? `${r.cep.slice(0, 5)}-${r.cep.slice(5)}`
+                        : r.cep}
+                    </dd>
+                  </div>
+                )}
+                {r.referencePoint && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="shrink-0 text-neutral-400">Referência</dt>
+                    <dd className="text-right">{r.referencePoint}</dd>
+                  </div>
+                )}
+              </>
+            ) : (
+              r.deliveryNote && (
+                <div className="flex justify-between gap-4">
+                  <dt className="shrink-0 text-neutral-400">Preferência</dt>
+                  <dd className="text-right">{r.deliveryNote}</dd>
+                </div>
+              )
             )}
             <div className="flex justify-between gap-4">
               <dt className="text-neutral-400">Status</dt>
@@ -288,6 +353,52 @@ export default async function ReservationConfirmation({
         </section>
       </div>
 
+      {r.status === "confirmed" && productRows.length > 0 && (
+        <section className="mt-8 rounded-2xl border border-line bg-surface p-5 text-left">
+          <h2 className="font-display font-semibold">Gostou da compra?</h2>
+          <p className="mt-1 text-sm text-neutral-400">
+            Sua avaliação ajuda outras pessoas a escolher. Ela passa por moderação
+            antes de aparecer na loja.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {productRows.map((p) => (
+              <Link
+                key={p.id}
+                href={`/produto/${p.slug}#avaliacoes`}
+                className="btn btn-ghost !px-3 !py-2 text-xs"
+              >
+                Avaliar {p.name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!standard && (
+        <div className="mt-8 rounded-2xl border border-[#25d366]/40 bg-[#25d366]/5 p-5 text-left">
+          <h2 className="font-display font-semibold text-[#25d366]">
+            Combinar entrega depois do pagamento
+          </h2>
+          <p className="mt-1 text-sm text-neutral-400">
+            Assim que pagar, toque no botão abaixo para falar direto com a loja no
+            WhatsApp e combinar retirada, local ou horário.
+          </p>
+          {whatsapp && (
+            <a
+              href={whatsappUrl(
+                whatsapp,
+                `Olá! Fiz o pagamento da reserva *#${code}* e quero combinar a entrega/retirada.`,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn mt-4 !bg-[#25d366] !px-6 !py-3.5 !text-white"
+            >
+              <MessageCircle size={18} /> Combinar entrega no WhatsApp
+            </a>
+          )}
+        </div>
+      )}
+
       <div
         data-reveal=""
         className="mt-8 flex flex-wrap items-center justify-center gap-3"
@@ -299,7 +410,7 @@ export default async function ReservationConfirmation({
             rel="noopener noreferrer"
             className="btn !bg-[#25d366] !px-6 !py-3.5 !text-white"
           >
-            <MessageCircle size={18} /> Enviar pelo WhatsApp
+            <MessageCircle size={18} /> Enviar reserva pelo WhatsApp
           </a>
         )}
         <Link href="/" className="btn btn-ghost !px-6 !py-3.5">

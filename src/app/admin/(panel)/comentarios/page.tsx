@@ -4,6 +4,7 @@ import { productComments, products } from "@/db/schema";
 import { requireOwner } from "@/lib/auth";
 import { getCsrfToken } from "@/lib/csrf";
 import { formatDateTime } from "@/lib/format";
+import Stars from "@/components/reviews/Stars";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,10 @@ export default async function AdminComments({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Comentários</h1>
+        <h1 className="text-2xl font-bold">Avaliações</h1>
         <p className="text-sm text-neutral-500">
-          Os comentários dos clientes chegam pendentes. Aprove para exibir na página do
-          produto ou exclua.
+          As avaliações dos clientes chegam pendentes. Aprove para exibir a nota e o
+          comentário na página do produto ou exclua.
         </p>
       </div>
       {error && (
@@ -75,7 +76,8 @@ export default async function AdminComments({
                 {c.isApproved ? "Publicado" : "Pendente"}
               </span>
             </div>
-            <p className="mt-3 whitespace-pre-line text-sm text-neutral-300">{c.content}</p>
+            {c.rating ? <div className="mt-2"><Stars value={c.rating} size={14} /></div> : null}
+            <p className="mt-2 whitespace-pre-line text-sm text-neutral-300">{c.content}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <form method="post" action="/api/admin/comentarios">
                 <input type="hidden" name="csrf" value={csrf} />

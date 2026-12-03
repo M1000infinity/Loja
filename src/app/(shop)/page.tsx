@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { ArrowRight } from "lucide-react";
 import { db } from "@/db";
-import { categories } from "@/db/schema";
+import { categories, products } from "@/db/schema";
 import { getSettings } from "@/lib/config";
 import { queryProducts, type CatalogQuery } from "@/lib/catalog";
 import Hero from "@/components/home/Hero";
@@ -17,13 +17,13 @@ const base: CatalogQuery = { sort: "recent", page: 1, limit: 8, view: "grid" };
 
 const STEPS = [
   ["01", "Escolha", "Navegue pelas categorias e escolha seus produtos."],
-  ["02", "Reserve", "Informe só nome, Instagram e WhatsApp. Sem CPF e sem endereço."],
-  ["03", "Combine", "Entrega/retirada e Pix ou dinheiro pelo WhatsApp."],
+  ["02", "Reserve", "Escolha a entrega padrão ou combine outra forma. Sem CPF."],
+  ["03", "Receba", "Pague por Pix ou dinheiro e combine os detalhes pelo WhatsApp."],
 ] as const;
 
 export default async function HomePage() {
   const { delivery } = getSettings();
-  const [bannerList, cats, available, preorder] = await Promise.all([
+  const [bannerList, cats, available, preorder, offers] = await Promise.all([
     listActiveBanners(),
     db
       .select()
@@ -33,6 +33,19 @@ export default async function HomePage() {
       .limit(6),
     queryProducts({ ...base, status: "available" }),
     queryProducts({ ...base, status: "preorder", limit: 4 }),
+    db
+      .select()
+      .from(products)
+      .where(
+        and(
+          eq(products.isActive, true),
+          gt(products.stockQuantity, 0),
+          sql`${products.compareAtPriceCents} is not null`,
+          sql`${products.compareAtPriceCents} > ${products.priceCents}`,
+        ),
+      )
+      .orderBy(asc(products.createdAt))
+      .limit(8),
   ]);
 
   return (
@@ -57,12 +70,28 @@ export default async function HomePage() {
           items={[
             "Pagamento via Pix",
             "Pagamento em dinheiro",
-            "Entrega ou retirada combinada",
+            "Entrega padrão ou a combinar",
             "Atendimento pelo WhatsApp",
             "Reserva online",
           ]}
         />
       </div>
+
+      {offers.length > 0 && (
+        <section className="pt-20">
+          <SectionHeader
+            eyebrow="Economize"
+            title="Ofertas"
+            href="/produtos"
+            linkLabel="Ver todas"
+          />
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {offers.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="pt-20">
         <SectionHeader eyebrow="Explore" title="Categorias" href="/categorias" linkLabel="Ver todas" />

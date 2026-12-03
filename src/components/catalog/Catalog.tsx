@@ -219,7 +219,7 @@ export default async function Catalog({
                   href={href({ view: undefined, page })}
                   aria-label="Grade"
                   className={`p-2 transition-colors ${
-                    query.view === "grid" ? "bg-neon text-black" : "text-neutral-400 hover:text-white"
+                    query.view === "grid" ? "bg-neon text-[#1a1206]" : "text-neutral-400 hover:text-white"
                   }`}
                 >
                   <LayoutGrid size={16} />
@@ -228,7 +228,7 @@ export default async function Catalog({
                   href={href({ view: "list", page })}
                   aria-label="Lista"
                   className={`p-2 transition-colors ${
-                    query.view === "list" ? "bg-neon text-black" : "text-neutral-400 hover:text-white"
+                    query.view === "list" ? "bg-neon text-[#1a1206]" : "text-neutral-400 hover:text-white"
                   }`}
                 >
                   <List size={16} />
@@ -295,7 +295,7 @@ export default async function Catalog({
                         aria-current={n === page ? "page" : undefined}
                         className={`flex h-9 min-w-9 items-center justify-center rounded-lg border px-2 text-sm transition-colors ${
                           n === page
-                            ? "border-neon bg-neon font-semibold text-black"
+                            ? "border-neon bg-neon font-semibold text-[#1a1206]"
                             : "border-line text-neutral-300 hover:border-neon"
                         }`}
                       >

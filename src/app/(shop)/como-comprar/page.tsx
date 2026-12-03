@@ -8,7 +8,7 @@ export default function HowToBuyPage() {
   return (
     <InfoPage
       title="Como comprar"
-      intro="A compra é feita por reserva: você registra o pedido e combina pagamento, entrega ou retirada pelo WhatsApp."
+      intro="A compra é feita por reserva: você escolhe a entrega padrão ou combina outra forma com a loja."
     >
       <InfoCard index="01" title="Escolha os produtos">
         <p>Navegue pelas categorias ou use a busca e adicione os itens à sua reserva.</p>
@@ -19,20 +19,21 @@ export default function HowToBuyPage() {
           confirmada enquanto houver unidades disponíveis.
         </p>
       </InfoCard>
-      <InfoCard index="03" title="Preencha seus dados">
+      <InfoCard index="03" title="Preencha seus dados e escolha a entrega">
         <p>
-          Informe apenas nome, Instagram e WhatsApp. Não pedimos CPF, endereço nem dados
-          de pagamento. Se quiser, deixe uma preferência de entrega ou retirada.
+          Informe nome, Instagram e WhatsApp. Não pedimos CPF nem dados de pagamento.
+          Escolha a <strong>entrega padrão</strong> (com endereço e prazo) ou
+          <strong> combinar outra forma de entrega/retirada</strong>.
         </p>
       </InfoCard>
       <InfoCard index="04" title="Escolha a forma de pagamento">
         <p>Pix ou dinheiro. Cartão não está disponível.</p>
       </InfoCard>
-      <InfoCard index="05" title="Combine a entrega e confirme">
+      <InfoCard index="05" title="Confirme e, se precisar, combine no WhatsApp">
         <p>
-          Ao confirmar, você recebe o número da reserva e um botão para enviar os detalhes
-          pelo WhatsApp. É por lá que vocês combinam local, entrega ou retirada, horário e
-          uma eventual taxa de deslocamento.
+          Na entrega padrão, a loja usa o endereço informado. Se você escolheu combinar
+          outra forma, a página da reserva mostra um botão para falar no WhatsApp depois
+          do pagamento e combinar local, retirada e horário.
         </p>
       </InfoCard>
       <div data-reveal="" className="pt-4">

@@ -38,7 +38,7 @@ export default function ProductVideo({
             preload="metadata"
             className="absolute inset-0 h-full w-full object-cover opacity-70"
           />
-          <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-neon text-black transition-transform duration-300 group-hover:scale-110">
+          <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-neon text-[#1a1206] transition-transform duration-300 group-hover:scale-110">
             <Play size={26} fill="currentColor" />
           </span>
         </button>

@@ -7,21 +7,23 @@ export default function DeliveryPaymentPage() {
   return (
     <InfoPage
       title="Entrega e pagamento"
-      intro="A entrega não é calculada automaticamente: tudo é combinado diretamente com a loja."
+      intro="Você escolhe a entrega padrão ou combina outra forma de entrega/retirada com a loja."
     >
-      <InfoCard title="Entrega ou retirada combinada">
+      <InfoCard title="Duas formas de receber">
         <p>
-          Depois de registrar a reserva, fale com a loja pelo WhatsApp para combinar o
-          local, a forma de entrega ou retirada e o horário.
+          <b className="text-white">Entrega padrão:</b> informe bairro, endereço,
+          número e ponto de referência. O frete é grátis.
         </p>
         <p>
-          Se houver taxa de deslocamento, ela será informada e combinada antes da entrega.
+          <b className="text-white">Combinar outra forma de entrega:</b> se preferir
+          retirar, receber em outro local ou combinar um horário, escolha essa opção.
+          Depois do pagamento, você fala direto com a loja no WhatsApp.
         </p>
       </InfoCard>
-      <InfoCard title="Sem CPF e sem endereço no site">
+      <InfoCard title="Sem CPF no site">
         <p>
-          O checkout não pede CPF, endereço nem dados de pagamento. Você informa apenas
-          nome, Instagram e WhatsApp.
+          O checkout não pede CPF nem dados de pagamento. Você informa nome, Instagram,
+          WhatsApp e a forma de entrega.
         </p>
       </InfoCard>
       <InfoCard title="Formas de pagamento">

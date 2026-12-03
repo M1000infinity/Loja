@@ -1,12 +1,14 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { products, reservationItems, reservations } from "@/db/schema";
+import { coupons, products, reservationItems, reservations } from "@/db/schema";
 import { getSettings } from "@/lib/config";
-import { onlyDigits, validateReservation, type ReservationInput } from "@/lib/validation";
+import { onlyDigits, parseMoneyToCents, validateReservation, type ReservationInput } from "@/lib/validation";
+import { normalizeCouponCode, validateCouponForSubtotal } from "@/lib/coupons";
 import { signReservationAccess } from "@/lib/session";
 import { RESERVATION_ACCESS_MAX_AGE } from "@/lib/reservation";
-import { bodyTooLarge, isSameOriginRequest, jsonError, jsonNoStore } from "@/lib/security";
+import { bodyTooLarge, isSameOriginRequest, jsonError, jsonNoStore } from "@/lib/http";
 import { checkRateLimit, hitRateLimit, rateLimitKey } from "@/lib/rateLimit";
+import { trackServerEvent } from "@/lib/analytics";
 
 type RawItem = { productId?: unknown; variant?: unknown; quantity?: unknown };
 
@@ -32,7 +34,13 @@ export async function POST(req: Request) {
     name: s(body.name),
     instagram: s(body.instagram),
     whatsapp: s(body.whatsapp),
+    deliveryMethod: body.deliveryMethod === "standard" ? "standard" : "to_arrange",
     deliveryNote: s(body.deliveryNote).slice(0, 500),
+    neighborhood: s(body.neighborhood).slice(0, 100),
+    address: s(body.address).slice(0, 200),
+    number: s(body.number).slice(0, 30),
+    complement: s(body.complement).slice(0, 100),
+    reference: s(body.reference).slice(0, 200),
     paymentMethod:
       body.paymentMethod === "cash"
         ? "cash"
@@ -121,11 +129,29 @@ export async function POST(req: Request) {
       );
   }
 
+  // Frete grátis: o checkout nunca acrescenta taxa.
+  const { delivery } = getSettings();
+  const shippingCents = 0;
+
+  // Cupom: o código vem do cliente, mas o desconto é SEMPRE recalculado aqui.
+  const couponCode = normalizeCouponCode(body.couponCode);
+  let couponId: string | null = null;
+  let appliedCouponCode: string | null = null;
+  let discountCents = 0;
+  if (couponCode) {
+    const result = await validateCouponForSubtotal(couponCode, subtotal);
+    if (!result.ok) return jsonError(result.error, 400);
+    couponId = result.coupon.id;
+    appliedCouponCode = result.coupon.code;
+    discountCents = result.discountCents;
+  }
+  const total = Math.max(0, subtotal - discountCents) + shippingCents;
+
   let changeForCents: number | null = null;
   if (input.paymentMethod === "cash" && input.changeFor?.trim()) {
     const { parseMoneyToCents } = await import("@/lib/validation");
     changeForCents = parseMoneyToCents(input.changeFor);
-    if (changeForCents !== null && changeForCents < subtotal)
+    if (changeForCents !== null && changeForCents < total)
       return jsonNoStore(
         {
           error: "Dados inválidos.",
@@ -138,6 +164,21 @@ export async function POST(req: Request) {
   hitRateLimit("reserva", key, WINDOW_MS);
 
   const reservationId = await db.transaction(async (tx) => {
+    // Cupom: incrementa o uso de forma atômica, respeitando o limite.
+    if (couponId) {
+      const used = await tx
+        .update(coupons)
+        .set({ usedCount: sql`${coupons.usedCount} + 1` })
+        .where(
+          and(
+            eq(coupons.id, couponId),
+            sql`(${coupons.maxUses} is null or ${coupons.usedCount} < ${coupons.maxUses})`,
+          ),
+        )
+        .returning({ id: coupons.id });
+      if (used.length === 0) throw new Error("CUPOM_INDISPONIVEL");
+    }
+
     // Baixa condicional: se duas reservas concorrentes disputarem a última
     // unidade, apenas uma consegue atualizar o estoque.
     for (const [productId, quantity] of quantityByProduct) {
@@ -160,12 +201,37 @@ export async function POST(req: Request) {
         buyerName: input.name.trim().replace(/\s+/g, " "),
         buyerInstagram: "@" + input.instagram.trim().replace(/^@/, ""),
         buyerWhatsapp: onlyDigits(input.whatsapp),
-        deliveryMethod: "to_arrange",
-        deliveryNote: input.deliveryNote?.trim() || null,
+        deliveryMethod: input.deliveryMethod,
+        deliveryNote:
+          input.deliveryMethod === "to_arrange"
+            ? input.deliveryNote?.trim() || null
+            : null,
+        cep: input.deliveryMethod === "standard" ? delivery.cep : null,
+        address:
+          input.deliveryMethod === "standard" ? input.address?.trim() || null : null,
+        number:
+          input.deliveryMethod === "standard" ? input.number?.trim() || null : null,
+        complement:
+          input.deliveryMethod === "standard"
+            ? input.complement?.trim() || null
+            : null,
+        neighborhood:
+          input.deliveryMethod === "standard"
+            ? input.neighborhood?.trim() || null
+            : null,
+        city: input.deliveryMethod === "standard" ? delivery.city : null,
+        uf: input.deliveryMethod === "standard" ? delivery.uf : null,
+        referencePoint:
+          input.deliveryMethod === "standard"
+            ? input.reference?.trim() || null
+            : null,
         paymentMethod: input.paymentMethod,
         changeForCents,
-        shippingCents: 0,
-        totalCents: subtotal,
+        shippingCents,
+        couponId,
+        couponCode: appliedCouponCode,
+        discountCents,
+        totalCents: total,
       })
       .returning({ id: reservations.id });
     await tx
@@ -173,12 +239,20 @@ export async function POST(req: Request) {
       .values(lines.map((l) => ({ ...l, reservationId: r.id })));
     return r.id;
   }).catch((err: Error) => {
-    if (err.message === "ESTOQUE_INDISPONIVEL") return null;
+    if (err.message === "ESTOQUE_INDISPONIVEL") return "ESTOQUE";
+    if (err.message === "CUPOM_INDISPONIVEL") return "CUPOM";
     throw err;
   });
 
-  if (!reservationId)
+  if (reservationId === "CUPOM")
+    return jsonError("O cupom atingiu o limite de usos. Tente outro.", 409);
+  if (!reservationId || reservationId === "ESTOQUE")
     return jsonError("Um dos produtos acabou de esgotar. Revise o carrinho.", 409);
+
+  await trackServerEvent("reservation_created", {
+    productId: lines[0]?.productId ?? null,
+    valueCents: total,
+  });
 
   const exp = Math.floor(Date.now() / 1000) + RESERVATION_ACCESS_MAX_AGE;
   const access = signReservationAccess(reservationId, exp);

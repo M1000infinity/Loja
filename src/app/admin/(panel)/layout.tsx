@@ -11,8 +11,10 @@ const OWNER_LINKS = [
   ["/admin/banners", "Banners"],
   ["/admin/categorias", "Categorias"],
   ["/admin/reservas", "Vendas"],
+  ["/admin/metricas", "Métricas"],
+  ["/admin/cupons", "Cupons"],
   ["/admin/avisos", "Avisos"],
-  ["/admin/comentarios", "Comentários"],
+  ["/admin/comentarios", "Avaliações"],
   ["/admin/equipe", "Equipe"],
   ["/admin/configuracoes", "Configurações"],
 ] as const;
@@ -20,6 +22,8 @@ const OWNER_LINKS = [
 const STAFF_LINKS = [
   ["/admin/produtos", "Produtos"],
   ["/admin/reservas", "Vendas"],
+  ["/admin/metricas", "Métricas"],
+  ["/admin/cupons", "Cupons"],
 ] as const;
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {

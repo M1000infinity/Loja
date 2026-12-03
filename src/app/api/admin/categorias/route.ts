@@ -10,7 +10,7 @@ import {
 } from "@/lib/adminUrl";
 import { slugify } from "@/lib/format";
 import { isUploadedMediaPath } from "@/lib/mediaPath";
-import { isSameOriginRequest } from "@/lib/security";
+import { isSameOriginRequest } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,8 @@ export async function POST(req: Request) {
   if (!isOwner(user)) return redirectTo(req, "/admin/produtos");
   if (!isSameOriginRequest(req)) return redirectWithError(req, path, "Origem não permitida.");
 
-  const fd = await req.formData();
+  const fd = await req.formData().catch(() => null);
+  if (!fd) return redirectWithError(req, path, "Requisição inválida.");
   if (!(await verifyCsrf(req, fd)))
     return redirectWithError(
       req,

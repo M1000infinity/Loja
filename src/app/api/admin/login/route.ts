@@ -6,7 +6,7 @@ import { homeFor, verifyPassword, type Role } from "@/lib/auth";
 import { syncAdmin } from "@/lib/seed";
 import { SESSION_COOKIE, SESSION_MAX_AGE, createSessionToken } from "@/lib/session";
 import { sessionCookieOptions } from "@/lib/sessionCookie";
-import { jsonError, jsonNoStore, isSameOriginRequest, bodyTooLarge } from "@/lib/security";
+import { jsonError, jsonNoStore, isSameOriginRequest, bodyTooLarge } from "@/lib/http";
 import { checkRateLimit, hitRateLimit, resetRateLimit } from "@/lib/rateLimit";
 import { clientIp } from "@/lib/loginThrottle";
 
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   await syncAdmin();
   const [admin] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
 
-  // Mesmo sem admin, executa um scrypt para não vazar tempo de resposta.
+  // Executa a verificação mesmo quando o e-mail não existe.
   const stored = admin?.passwordHash ?? "00:00";
   const passwordOk = verifyPassword(password, stored);
 
@@ -68,6 +68,5 @@ export async function POST(req: Request) {
     maxAge: SESSION_MAX_AGE,
   });
 
-  // O token fica APENAS no cookie HttpOnly. Nunca no JSON.
   return jsonNoStore({ ok: true, role, redirectTo: homeFor(role) });
 }

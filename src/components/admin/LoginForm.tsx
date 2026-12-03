@@ -14,8 +14,7 @@ export default function LoginForm() {
     setPending(true);
     setError(null);
     try {
-      // Login sempre por e-mail e senha. O token fica em cookie HttpOnly:
-      // nunca é devolvido em JSON nem trafega na URL.
+      // Login por e-mail e senha.
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -28,7 +27,7 @@ export default function LoginForm() {
 
       const target = data.redirectTo || "/admin";
 
-      // Confirma que o navegador aceitou o cookie (diagnóstico de bloqueio).
+      // Confirma que o navegador aceitou o cookie.
       const sess = await fetch("/api/admin/session", {
         credentials: "same-origin",
         cache: "no-store",

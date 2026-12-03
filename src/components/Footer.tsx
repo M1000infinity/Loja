@@ -64,7 +64,7 @@ export default function Footer() {
             ) : (
               <li className="text-neutral-500">Atendimento via WhatsApp</li>
             )}
-            <li className="text-neutral-500">Entrega ou retirada combinada</li>
+            <li className="text-neutral-500">Frete grátis</li>
             <li className="text-neutral-500">Atendimento: {delivery.city}/{delivery.uf}</li>
           </ul>
         </div>

@@ -8,6 +8,7 @@ import { flyToCart } from "@/lib/fly";
 import { formatBRL, formatDate } from "@/lib/format";
 import { gsap, useGSAP, EASE, prefersReducedMotion } from "@/lib/motion";
 import { canPurchase, stockQuantity } from "@/lib/stock";
+import { track } from "@/components/analytics/track";
 
 type Props = {
   product: {
@@ -16,6 +17,7 @@ type Props = {
     name: string;
     imageUrl: string | null;
     priceCents: number;
+    compareAtPriceCents?: number | null;
     stockStatus: string;
     stockQuantity?: number | null;
     expectedDate: string | null;
@@ -138,7 +140,8 @@ const available = canPurchase(product);
     return () => io.disconnect();
   }, []);
 
-  const add = () =>
+  const add = () => {
+    track("add_to_cart", product.id);
     addItem(
       {
         productId: product.id,
@@ -147,10 +150,12 @@ const available = canPurchase(product);
         variant: variant || undefined,
         imageUrl: product.imageUrl,
         unitPriceCents: product.priceCents,
+        compareAtPriceCents: product.compareAtPriceCents ?? null,
         stockQuantity: stockQuantity(product),
       },
       qty,
     );
+  };
 
   const handleAdd = (source: HTMLElement | null) => {
     if (soldOut) return setModal(true);

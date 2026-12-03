@@ -25,7 +25,9 @@ export default function TermsPage() {
       <InfoCard title="Dados">
         <p>
           Nome, Instagram, WhatsApp e a preferência de entrega informada são usados apenas
-          para atender a sua reserva. Não solicitamos CPF no site.
+          para atender a sua reserva. Não solicitamos CPF no site. A entrega pode ser a
+          padrão (com endereço informado no checkout e frete grátis) ou combinada pelo
+          WhatsApp, conforme a opção escolhida.
         </p>
       </InfoCard>
     </InfoPage>

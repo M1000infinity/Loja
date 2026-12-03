@@ -6,7 +6,7 @@ import { verifyCsrf } from "@/lib/csrf";
 import { redirectTo, redirectWithError, redirectWithSuccess } from "@/lib/adminUrl";
 import { slugify } from "@/lib/format";
 import { parseMoneyToCents } from "@/lib/validation";
-import { cleanMultiline, cleanText, isSameOriginRequest, safePublicUrl } from "@/lib/security";
+import { cleanMultiline, cleanText, isSameOriginRequest, safePublicUrl } from "@/lib/http";
 import { isUploadedMediaPath, onlyUploadedMedia } from "@/lib/mediaPath";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,8 @@ export async function POST(req: Request) {
   if (!user) return redirectTo(req, "/admin/login");
   if (!isSameOriginRequest(req)) return redirectWithError(req, BASE, "Origem não permitida.");
 
-  const fd = await req.formData();
+  const fd = await req.formData().catch(() => null);
+  if (!fd) return redirectWithError(req, BASE, "Requisição inválida.");
   if (!(await verifyCsrf(req, fd))) return redirectWithError(req, BASE, CSRF_MSG);
 
   const intent = String(fd.get("intent") ?? "save");
@@ -57,11 +58,24 @@ export async function POST(req: Request) {
   const name = cleanText(fd.get("name"), 120);
   const slug = slugify(String(fd.get("slug") ?? "") || name);
   const priceCents = parseMoneyToCents(String(fd.get("price") ?? ""));
+  const compareAtRaw = String(fd.get("compareAtPrice") ?? "").trim();
+  const compareAtParsed = compareAtRaw
+    ? parseMoneyToCents(compareAtRaw)
+    : null;
 
   if (!name) return redirectWithError(req, BASE, "Informe o nome.");
   if (!slug) return redirectWithError(req, BASE, "Slug inválido.");
   if (priceCents === null || priceCents < 0)
     return redirectWithError(req, BASE, "Preço inválido (ex.: 99,90).");
+  if (compareAtRaw && compareAtParsed === null)
+    return redirectWithError(req, BASE, "Preço anterior inválido (ex.: 200,00).");
+  if (compareAtParsed !== null && compareAtParsed <= priceCents)
+    return redirectWithError(
+      req,
+      BASE,
+      "O preço anterior precisa ser maior que o preço atual para exibir o desconto.",
+    );
+  const compareAtPriceCents = compareAtParsed;
 
   const statusRaw = String(fd.get("stockStatus") ?? "");
   let stockStatus = (["available", "preorder", "sold_out"].includes(statusRaw)
@@ -89,6 +103,7 @@ export async function POST(req: Request) {
     description: cleanMultiline(fd.get("description"), 5000) || null,
     specs: cleanMultiline(fd.get("specs"), 3000) || null,
     priceCents,
+    compareAtPriceCents,
     imageUrl: isUploadedMediaPath(fd.get("imageUrl"))
       ? String(fd.get("imageUrl")).trim()
       : null,

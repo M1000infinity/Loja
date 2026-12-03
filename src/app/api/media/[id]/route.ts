@@ -40,9 +40,7 @@ export async function GET(
       "Content-Type": mime,
       "Content-Length": String(buffer.length),
       "Cache-Control": "public, max-age=31536000, immutable",
-      // Impede o navegador de "adivinhar" HTML/JS a partir do conteúdo.
       "X-Content-Type-Options": "nosniff",
-      // Se aberto direto, o arquivo não executa nada.
       "Content-Security-Policy": "default-src 'none'; sandbox",
       "Cross-Origin-Resource-Policy": "same-site",
       "Content-Disposition": `inline; filename="${(row.filename || "arquivo")
