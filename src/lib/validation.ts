@@ -12,13 +12,22 @@ export function parseMoneyToCents(value: string): number | null {
 }
 
 export type PaymentMethod = "pix" | "cash";
+export type DeliveryMethod = "standard" | "to_arrange";
 
 export type ReservationInput = {
   name: string;
   instagram: string;
   whatsapp: string;
-  /** Observação para combinar a entrega (opcional). */
+  /** Entrega padrão (endereço) ou combinar outra forma pelo WhatsApp. */
+  deliveryMethod: DeliveryMethod;
+  /** Observação para a entrega combinada (opcional). */
   deliveryNote?: string;
+  // Endereço: obrigatório somente na entrega padrão.
+  neighborhood?: string;
+  address?: string;
+  number?: string;
+  complement?: string;
+  reference?: string;
   paymentMethod: PaymentMethod;
   changeFor?: string;
 };
@@ -32,6 +41,15 @@ export function validateReservation(input: ReservationInput) {
     errors.instagram = "Instagram inválido (ex.: @usuario).";
   const wa = onlyDigits(input.whatsapp ?? "");
   if (wa.length < 10 || wa.length > 13) errors.whatsapp = "WhatsApp inválido.";
+  if (input.deliveryMethod !== "standard" && input.deliveryMethod !== "to_arrange")
+    errors.deliveryMethod = "Escolha como quer receber.";
+  if (input.deliveryMethod === "standard") {
+    if (!input.neighborhood?.trim()) errors.neighborhood = "Informe o bairro.";
+    if (!input.address?.trim()) errors.address = "Informe o endereço.";
+    if (!input.number?.trim()) errors.number = "Informe o número.";
+    if (!input.reference?.trim() || input.reference.trim().length < 5)
+      errors.reference = "Informe um ponto de referência.";
+  }
   if ((input.deliveryNote ?? "").length > 500)
     errors.deliveryNote = "A observação deve ter até 500 caracteres.";
   if (input.paymentMethod !== "pix" && input.paymentMethod !== "cash")

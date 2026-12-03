@@ -17,6 +17,8 @@ export type CartItem = {
   variant?: string;
   imageUrl?: string | null;
   unitPriceCents: number;
+  /** Preço anterior no momento da adição, para exibir o De/Por no carrinho. */
+  compareAtPriceCents?: number | null;
   quantity: number;
   /** Estoque conhecido no momento em que o item foi adicionado. */
   stockQuantity?: number;
@@ -39,6 +41,8 @@ type CartContextValue = {
     variant?: string,
   ) => void;
   clearCart: () => void;
+  couponCode: string | null;
+  setCouponCode: (code: string | null) => void;
 };
 
 const STORAGE_KEY = "loja_cart_v1";
@@ -72,6 +76,32 @@ function load() {
 
 function emit() {
   for (const l of listeners) l();
+}
+
+const COUPON_KEY = "loja_coupon_v1";
+let couponCode: string | null = null;
+let couponLoaded = false;
+const couponListeners = new Set<() => void>();
+
+function loadCoupon() {
+  if (couponLoaded || typeof window === "undefined") return;
+  couponLoaded = true;
+  try {
+    couponCode = localStorage.getItem(COUPON_KEY);
+  } catch {
+    couponCode = null;
+  }
+}
+
+function setCoupon(value: string | null) {
+  couponCode = value;
+  try {
+    if (value) localStorage.setItem(COUPON_KEY, value);
+    else localStorage.removeItem(COUPON_KEY);
+  } catch {
+    /* ignore */
+  }
+  for (const l of couponListeners) l();
 }
 
 function persist() {
@@ -171,7 +201,22 @@ setItems(
     [],
   );
 
-  const clearCart = useCallback(() => setItems(EMPTY), []);
+  const clearCart = useCallback(() => {
+    setItems(EMPTY);
+    setCoupon(null);
+  }, []);
+
+  const coupon = useSyncExternalStore(
+    (listener) => {
+      couponListeners.add(listener);
+      return () => couponListeners.delete(listener);
+    },
+    () => {
+      loadCoupon();
+      return couponCode;
+    },
+    () => null,
+  );
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -189,8 +234,10 @@ setItems(
       removeItem,
       updateQuantity,
       clearCart,
+      couponCode: coupon,
+      setCouponCode: setCoupon,
     }),
-    [cartItems, ready, isOpen, addItem, removeItem, updateQuantity, clearCart],
+    [cartItems, ready, isOpen, addItem, removeItem, updateQuantity, clearCart, coupon],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

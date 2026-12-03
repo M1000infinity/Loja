@@ -9,15 +9,8 @@ import { reservationAccessCookieOptions } from "@/lib/sessionCookie";
 import { RESERVATION_ACCESS_MAX_AGE } from "@/lib/reservation";
 
 /**
- * 1) Porteiro do /admin: só decide "tem cookie de sessão assinado?".
- *    A autorização de verdade (papel owner/staff) acontece perto dos dados:
- *    `requireAdmin`/`requireOwner` nas páginas e `getAdminUser`/`isOwner` em
- *    cada rota de API. Middleware nunca é a única barreira (OWASP).
- *    Não existe login por `?_auth=`: o login é sempre e-mail + senha.
- *
- * 2) Link de consulta da reserva: `/reserva/<id>?t=<token>` valida o token,
- *    grava um cookie HttpOnly e remove o token da URL (não fica no histórico
- *    nem em cabeçalho Referer).
+ * Controle de acesso do /admin e validação do link de consulta da reserva.
+ * A autorização por papel é verificada nas páginas e nas rotas de API.
  */
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 

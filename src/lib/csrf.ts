@@ -6,11 +6,7 @@ function secret() {
   return sessionSecret();
 }
 
-/**
- * Token CSRF vinculado à sessão: derivado do cookie de sessão por HMAC.
- * Um site atacante não consegue ler a página, então não consegue forjar o
- * valor. Não depende de SameSite nem de como o proxy trata Origin/Host.
- */
+/** Token de formulário vinculado à sessão atual. */
 export function csrfFor(sessionToken: string) {
   return createHmac("sha256", secret())
     .update(`${sessionToken}|csrf`)
@@ -22,7 +18,6 @@ export async function getCsrfToken(): Promise<string> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) return csrfFor(token);
-  // Sem sessão não há token: a página de login não usa formulário protegido.
   return "";
 }
 
@@ -35,7 +30,6 @@ function cookieToken(req: Request): string | null {
 export async function verifyCsrf(req: Request, fd: FormData): Promise<boolean> {
   const submitted = String(fd.get("csrf") ?? "");
   const token = cookieToken(req);
-  // Sem sessão não existe CSRF possível (não há autoridade a sequestrar).
   if (!token) return true;
   if (!submitted) return false;
   const expected = csrfFor(token);

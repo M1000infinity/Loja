@@ -22,8 +22,8 @@ export function flyToCart(from: HTMLElement | null, done?: () => void) {
     width: `${size}px`,
     height: `${size}px`,
     borderRadius: "9999px",
-    background: "#39FF14",
-    boxShadow: "0 0 28px rgba(57,255,20,.9)",
+    background: "#d8a24a",
+    boxShadow: "0 0 28px rgba(216,162,74,.85)",
     zIndex: "9999",
     pointerEvents: "none",
   });

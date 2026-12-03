@@ -3,14 +3,10 @@ import { db } from "@/db";
 import { admins, categories, products } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 
-const DEFAULT_EMAIL = "admin@example.com";
+const DEFAULT_EMAIL = "admin@example.com"; // conta local de demonstração
 const isProd = () => process.env.NODE_ENV === "production";
 
-/**
- * Credenciais só vêm do ambiente. Não existe fallback "admin123": se as
- * variáveis faltarem, o admin simplesmente não é criado (e em produção o
- * boot falha com uma mensagem clara — ver env.ts).
- */
+/** Cria/atualiza o administrador principal a partir das variáveis de ambiente. */
 async function syncOwner() {
   const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD ?? "";
@@ -23,14 +19,13 @@ async function syncOwner() {
 
   if (byEmail) {
     const updates: { passwordHash?: string; role: "owner" } = { role: "owner" };
-    // Só regrava quando a senha do ambiente difere da gravada.
     if (!verifyPassword(password, byEmail.passwordHash))
       updates.passwordHash = hashPassword(password);
     await db.update(admins).set(updates).where(eq(admins.email, email));
     return;
   }
 
-  // E-mail reconfigurado: migra a conta padrão em vez de criar uma segunda.
+  // E-mail reconfigurado: atualiza a conta existente.
   const [fallback] = await db
     .select()
     .from(admins)
@@ -96,7 +91,7 @@ function inDays(n: number) {
 
 /**
  * Catálogo de exemplo: APENAS fora de produção e opt-out com
- * SEED_DEMO_DATA=0. Produção nunca ganha "Produto 1" automaticamente.
+ * SEED_DEMO_DATA=0. Em produção, não cria produtos de exemplo.
  */
 export async function seedDemoCatalog() {
   if (isProd() || process.env.SEED_DEMO_DATA === "0") return;

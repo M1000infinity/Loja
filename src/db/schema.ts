@@ -5,7 +5,6 @@ import {
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -32,6 +31,8 @@ export const products = pgTable("products", {
   // Especificações: uma por linha
   specs: text("specs"),
   priceCents: integer("price_cents").notNull(),
+  // Preço anterior para exibir "De/Por". Só mostra desconto se for maior que o preço atual.
+  compareAtPriceCents: integer("compare_at_price_cents"),
   imageUrl: text("image_url"),
   // Imagens adicionais da galeria: uma URL por linha
   gallery: text("gallery"),
@@ -39,6 +40,9 @@ export const products = pgTable("products", {
   videoUrl: text("video_url"),
   // Quantidade disponível para venda. 0 = esgotado.
   stockQuantity: integer("stock_quantity").notNull().default(0),
+  // Média das avaliações aprovadas em centésimos (4,7 = 470).
+  ratingAverage: integer("rating_average").notNull().default(0),
+  ratingCount: integer("rating_count").notNull().default(0),
   stockStatus: text("stock_status", {
     enum: ["available", "preorder", "sold_out"],
   }).default("available"),
@@ -55,6 +59,23 @@ export const media = pgTable("media", {
   kind: text("kind", { enum: ["image", "video"] }).notNull(),
   dataBase64: text("data_base64").notNull(),
   sizeBytes: integer("size_bytes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const coupons = pgTable("coupons", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull().unique(),
+  description: text("description"),
+  discountType: text("discount_type", { enum: ["percent", "fixed"] })
+    .notNull()
+    .default("percent"),
+  discountValue: integer("discount_value").notNull(),
+  minSubtotalCents: integer("min_subtotal_cents").notNull().default(0),
+  maxUses: integer("max_uses"),
+  usedCount: integer("used_count").notNull().default(0),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -81,6 +102,11 @@ export const reservations = pgTable("reservations", {
     .default("pix"),
   changeForCents: integer("change_for_cents"),
   shippingCents: integer("shipping_cents").default(0),
+  couponId: uuid("coupon_id").references(() => coupons.id, {
+    onDelete: "set null",
+  }),
+  couponCode: text("coupon_code"),
+  discountCents: integer("discount_cents").notNull().default(0),
   totalCents: integer("total_cents").notNull(),
   status: text("status", {
     enum: ["pending", "confirmed", "cancelled"],
@@ -131,51 +157,6 @@ export const banners = pgTable("banners", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
-/**
- * Cobrança Pix automática vinculada a uma reserva (1:1).
- * O payload/imagem ficam aqui para não gerar cobrança nova a cada visita.
- */
-export const payments = pgTable("payments", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  reservationId: uuid("reservation_id")
-    .notNull()
-    .unique()
-    .references(() => reservations.id, { onDelete: "cascade" }),
-  provider: text("provider").notNull().default("asaas"),
-  providerPaymentId: text("provider_payment_id"),
-  providerCustomerId: text("provider_customer_id"),
-  // pending | creating | awaiting_payment | in_review | paid | refunded | failed
-  status: text("status").notNull().default("pending"),
-  // Último status cru do provedor (CONFIRMED, RECEIVED...), para diagnóstico.
-  providerStatus: text("provider_status"),
-  amountCents: integer("amount_cents").notNull(),
-  qrPayload: text("qr_payload"),
-  qrImageBase64: text("qr_image_base64"),
-  expiresAt: timestamp("expires_at", { withTimezone: true }),
-  paidAt: timestamp("paid_at", { withTimezone: true }),
-  lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
-  lastError: text("last_error"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
-
-/**
- * Eventos de webhook recebidos, para idempotência e auditoria.
- * Guardamos o mínimo: nada de dados do comprador.
- */
-export const paymentEvents = pgTable(
-  "payment_events",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    provider: text("provider").notNull().default("asaas"),
-    eventId: text("event_id").notNull(),
-    eventType: text("event_type").notNull(),
-    providerPaymentId: text("provider_payment_id"),
-    routed: boolean("routed").notNull().default(false),
-    receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow(),
-  },
-  (table) => [uniqueIndex("payment_events_provider_event_idx").on(table.provider, table.eventId)],
-);
-
 /** Comentários de clientes nos produtos (entram como pendentes). */
 export const productComments = pgTable("product_comments", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -184,6 +165,19 @@ export const productComments = pgTable("product_comments", {
     .references(() => products.id, { onDelete: "cascade" }),
   authorName: text("author_name").notNull(),
   content: text("content").notNull(),
+  // Nota de 1 a 5. Comentários antigos podem não ter nota.
+  rating: integer("rating"),
   isApproved: boolean("is_approved").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+/** Eventos internos da loja para o painel de métricas (sem dados pessoais). */
+export const storeEvents = pgTable("store_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  type: text("type").notNull(),
+  productId: uuid("product_id").references(() => products.id, {
+    onDelete: "set null",
+  }),
+  valueCents: integer("value_cents"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });

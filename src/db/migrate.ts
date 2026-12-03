@@ -88,6 +88,10 @@ export async function ensureSchema() {
   await db.execute(sql`
     ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "video_url" text;
   `);
+  // Preço anterior para a estratégia "De/Por" (opcional).
+  await db.execute(sql`
+    ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "compare_at_price_cents" integer;
+  `);
   // Adiciona sem default primeiro: assim o UPDATE abaixo só preenche linhas
   // antigas (NULL). Em boots seguintes, estoque zerado continua zerado —
   // nunca é resetado para 99.
@@ -162,13 +166,22 @@ export async function ensureSchema() {
     ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "delivery_note" text;
   `);
 
-  // Comentários de clientes (moderação pelo admin).
+  // Avaliações e comentários de clientes (moderação pelo admin).
+  await db.execute(sql`
+    ALTER TABLE "products"
+      ADD COLUMN IF NOT EXISTS "rating_average" integer NOT NULL DEFAULT 0;
+  `);
+  await db.execute(sql`
+    ALTER TABLE "products"
+      ADD COLUMN IF NOT EXISTS "rating_count" integer NOT NULL DEFAULT 0;
+  `);
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS "product_comments" (
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       "product_id" uuid NOT NULL REFERENCES "products"("id") ON DELETE CASCADE,
       "author_name" text NOT NULL,
       "content" text NOT NULL,
+      "rating" integer,
       "is_approved" boolean NOT NULL DEFAULT false,
       "created_at" timestamptz DEFAULT now()
     );
@@ -177,48 +190,58 @@ export async function ensureSchema() {
     CREATE INDEX IF NOT EXISTS "product_comments_product_idx"
       ON "product_comments" ("product_id", "is_approved", "created_at" DESC);
   `);
-
-  // Cobrança Pix automática por reserva (1:1).
   await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS "payments" (
+    ALTER TABLE "product_comments" ADD COLUMN IF NOT EXISTS "rating" integer;
+  `);
+
+  // Eventos internos para o painel de métricas.
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "store_events" (
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      "reservation_id" uuid NOT NULL UNIQUE REFERENCES "reservations"("id") ON DELETE CASCADE,
-      "provider" text NOT NULL DEFAULT 'asaas',
-      "provider_payment_id" text,
-      "provider_customer_id" text,
-      "status" text NOT NULL DEFAULT 'pending',
-      "provider_status" text,
-      "amount_cents" integer NOT NULL,
-      "qr_payload" text,
-      "qr_image_base64" text,
-      "expires_at" timestamptz,
-      "paid_at" timestamptz,
-      "last_attempt_at" timestamptz,
-      "last_error" text,
+      "type" text NOT NULL,
+      "product_id" uuid REFERENCES "products"("id") ON DELETE SET NULL,
+      "value_cents" integer,
       "created_at" timestamptz DEFAULT now()
     );
   `);
   await db.execute(sql`
-    CREATE INDEX IF NOT EXISTS "payments_provider_payment_idx"
-      ON "payments" ("provider_payment_id");
+    CREATE INDEX IF NOT EXISTS "store_events_type_created_idx"
+      ON "store_events" ("type", "created_at" DESC);
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS "store_events_product_idx"
+      ON "store_events" ("product_id", "type", "created_at" DESC);
   `);
 
-  // Eventos de webhook (idempotência). Só metadados, sem dados pessoais.
+  // Cupons de desconto criados pelo admin.
   await db.execute(sql`
-    CREATE TABLE IF NOT EXISTS "payment_events" (
+    CREATE TABLE IF NOT EXISTS "coupons" (
       "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      "provider" text NOT NULL DEFAULT 'asaas',
-      "event_id" text NOT NULL,
-      "event_type" text NOT NULL,
-      "provider_payment_id" text,
-      "routed" boolean NOT NULL DEFAULT false,
-      "received_at" timestamptz DEFAULT now()
+      "code" text NOT NULL UNIQUE,
+      "description" text,
+      "discount_type" text NOT NULL DEFAULT 'percent',
+      "discount_value" integer NOT NULL,
+      "min_subtotal_cents" integer NOT NULL DEFAULT 0,
+      "max_uses" integer,
+      "used_count" integer NOT NULL DEFAULT 0,
+      "starts_at" timestamptz,
+      "expires_at" timestamptz,
+      "is_active" boolean NOT NULL DEFAULT true,
+      "created_at" timestamptz DEFAULT now()
     );
   `);
   await db.execute(sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS "payment_events_provider_event_idx"
-      ON "payment_events" ("provider", "event_id");
+    ALTER TABLE "reservations"
+      ADD COLUMN IF NOT EXISTS "coupon_id" uuid REFERENCES "coupons"("id") ON DELETE SET NULL;
   `);
+  await db.execute(sql`
+    ALTER TABLE "reservations" ADD COLUMN IF NOT EXISTS "coupon_code" text;
+  `);
+  await db.execute(sql`
+    ALTER TABLE "reservations"
+      ADD COLUMN IF NOT EXISTS "discount_cents" integer NOT NULL DEFAULT 0;
+  `);
+
 }
 
 /**

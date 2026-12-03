@@ -13,11 +13,7 @@ export type AdminUser = {
   role: Role;
 };
 
-/**
- * Não existe mais "painel aberto em desenvolvimento": o acesso ao admin é
- * sempre por e-mail e senha, inclusive localmente. Facilidade de teste não
- * justifica uma porta destrancada que pode vazar para produção.
- */
+/** Acesso ao painel sempre por e-mail e senha, em qualquer ambiente. */
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(password, salt, 64).toString("hex");
@@ -39,7 +35,6 @@ async function findAdminBySession(): Promise<AdminUser | null> {
   try {
     email = verifySessionToken(token);
   } catch {
-    // SESSION_SECRET ausente/curta em produção: sem sessão válida.
     return null;
   }
   if (!email) return null;

@@ -6,10 +6,7 @@ export const ACCESS_COOKIE = "res_access";
 
 const DEV_SECRET = "dev-secret-troque-em-producao";
 
-/**
- * Segredo das assinaturas. Em produção o app NÃO sobe com o segredo padrão:
- * qualquer visitante poderia forjar sessões de administrador.
- */
+/** Segredo usado nas assinaturas; em produção exige valor configurado. */
 export function sessionSecret(): string {
   const configured = process.env.SESSION_SECRET?.trim();
   if (configured && configured.length >= 32) return configured;
@@ -36,9 +33,7 @@ export function verifySessionToken(token?: string | null): string | null {
   if (!token) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
-  // Sessões antigas (antes do escopo "admin-session") continuam válidas:
-  // o prefixo anterior era vazio. Mantemos os dois para não deslogar todos
-  // durante a atualização — novos tokens usam o escopo.
+  // Aceita o formato de sessão anterior durante a transição de versão.
   const expected = sign("admin-session", payload);
   const legacy = sign("", payload);
   const a = Buffer.from(sig);
@@ -56,7 +51,7 @@ export function verifySessionToken(token?: string | null): string | null {
   }
 }
 
-/** Token assinado para o link de consulta da reserva (não é o UUID). */
+/** Token assinado para o link de consulta da reserva. */
 export function signReservationAccess(reservationId: string, expSeconds: number) {
   const payload = Buffer.from(
     JSON.stringify({ r: reservationId, exp: expSeconds }),
@@ -83,7 +78,7 @@ export function verifyReservationAccess(
   }
 }
 
-/** Chave de acesso ao link: HMAC truncado do segredo — nunca o UUID exposto. */
+/** Chave de acesso ao link de consulta da reserva. */
 export function reservationAccessSecret() {
   return createHmac("sha256", sessionSecret()).update("reservation-access-key").digest("base64url");
 }

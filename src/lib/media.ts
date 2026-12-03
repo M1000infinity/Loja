@@ -45,10 +45,7 @@ const VIDEO_SIGNATURES: { mime: string; test: (b: Buffer) => boolean }[] = [
   },
 ];
 
-/**
- * Descobre o tipo real pelo conteúdo (magic bytes), ignorando o MIME
- * declarado pelo navegador, que é facilmente forjado.
- */
+/** Identifica o tipo real do arquivo pelos bytes iniciais. */
 export function detectMedia(buffer: Buffer): { mime: string; kind: "image" | "video" } | null {
   for (const sig of IMAGE_SIGNATURES) if (sig.test(buffer)) return { mime: sig.mime, kind: "image" };
   for (const sig of VIDEO_SIGNATURES) if (sig.test(buffer)) {

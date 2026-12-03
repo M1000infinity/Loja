@@ -1,11 +1,4 @@
-/**
- * Configuração de produção.
- *
- * Em produção o app se recusa a iniciar/rodar de forma insegura:
- *  - sem SESSION_SECRET forte, assinaturas de sessão seriam forjáveis;
- *  - sem ADMIN_EMAIL/ADMIN_PASSWORD fortes, o seed cairia em credenciais
- *    conhecidas (admin@example.com / admin123).
- */
+/** Valida as variáveis obrigatórias de produção antes de iniciar o app. */
 const MIN_PASSWORD = 12;
 
 export function validateProductionEnv(): string[] {
@@ -23,7 +16,7 @@ export function validateProductionEnv(): string[] {
   if (password.length < MIN_PASSWORD)
     problems.push(`ADMIN_PASSWORD deve ter pelo menos ${MIN_PASSWORD} caracteres.`);
   if (["admin123", "admin", "123456", "senha123", "password"].includes(password))
-    problems.push("ADMIN_PASSWORD está usando uma senha padrão conhecida.");
+    problems.push("ADMIN_PASSWORD está usando uma senha muito comum.");
 
   const staffEmail = process.env.STAFF_EMAIL?.trim();
   const staffPassword = process.env.STAFF_PASSWORD ?? "";

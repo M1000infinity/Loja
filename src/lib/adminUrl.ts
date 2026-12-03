@@ -1,13 +1,6 @@
 import { NextResponse } from "next/server";
 
-/**
- * Base pública da requisição.
- *
- * Não use `req.url` para redirecionar: em servidores Node (Railway, Docker,
- * preview) `req.url` traz o host interno (ex.: http://0.0.0.0:3000) e o
- * navegador do usuário é enviado para um endereço que não abre — a famosa
- * "página travada" depois de salvar/editar/excluir no painel.
- */
+/** Base pública da requisição, respeitando os cabeçalhos do proxy. */
 export function requestBaseUrl(req: Request): string {
   const h = req.headers;
   const proto =

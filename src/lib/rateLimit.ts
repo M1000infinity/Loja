@@ -1,11 +1,4 @@
-/**
- * Limitador de taxa em memória, com chave e janela configuráveis.
- *
- * Limitação conhecida: em várias instâncias (ou após reinício) cada processo
- * tem seu próprio contador. Serve como barreira contra abuso trivial; para
- * proteção distribuída real use Redis/Upstash na Railway. Está documentado em
- * SEGURANCA.md para não gerar falsa sensação de proteção.
- */
+/** Limitador de requisições em memória, com chave e janela configuráveis. */
 type Entry = { count: number; reset: number };
 
 const buckets = new Map<string, Map<string, Entry>>();
@@ -22,7 +15,7 @@ function prune(map: Map<string, Entry>, now: number) {
   for (const [key, entry] of map) {
     if (entry.reset <= now) map.delete(key);
   }
-  // Ainda grande: descarta as chaves mais antigas (Map preserva ordem).
+  // Descarta as chaves mais antigas (Map preserva ordem de inserção).
   while (map.size > MAX_KEYS_PER_BUCKET) {
     const first = map.keys().next();
     if (first.done) break;

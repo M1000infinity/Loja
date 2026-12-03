@@ -1,10 +1,7 @@
 import { checkRateLimit, hitRateLimit, resetRateLimit } from "@/lib/rateLimit";
-import { clientIp } from "@/lib/security";
+import { clientIp } from "@/lib/http";
 
-/**
- * Limitador de tentativas de login por IP, construído sobre `rateLimit.ts`.
- * Em memória por processo — ver SEGURANCA.md para a limitação conhecida.
- */
+/** Limita tentativas de login por IP, sobre o limitador de requisições. */
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 10;
 const BUCKET = "admin-login";
