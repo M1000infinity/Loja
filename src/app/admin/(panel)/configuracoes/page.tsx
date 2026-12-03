@@ -1,0 +1,59 @@
+import { getSettings } from "@/lib/config";
+import { requireOwner } from "@/lib/auth";
+
+export default async function AdminSettings() {
+  await requireOwner();
+  const s = getSettings();
+
+  const rows: [string, string, string, boolean][] = [
+    ["SESSION_SECRET", "Assinatura das sessões (32+ caracteres)", process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32 ? "configurado" : "fraco/ausente", (process.env.SESSION_SECRET?.length ?? 0) >= 32],
+    ["ADMIN_EMAIL", "E-mail do admin principal", process.env.ADMIN_EMAIL ? "configurado" : "ausente", !!process.env.ADMIN_EMAIL],
+    ["ADMIN_PASSWORD", "Senha do admin (somente servidor)", (process.env.ADMIN_PASSWORD?.length ?? 0) >= 12 ? "forte" : "fraca/ausente (mín. 12)", (process.env.ADMIN_PASSWORD?.length ?? 0) >= 12],
+    ["STAFF_EMAIL", "Único acesso da equipe", process.env.STAFF_EMAIL ? "configurado" : "sem equipe", true],
+    ["SETUP_TOKEN", "Token do /api/setup em produção", (process.env.SETUP_TOKEN?.length ?? 0) >= 32 ? "configurado" : "não configurado", (process.env.SETUP_TOKEN?.length ?? 0) >= 32],
+    ["WHATSAPP_NUMBER", "WhatsApp da loja (com DDD, ex.: 5554999999999)", s.whatsapp ?? "não configurado", !!s.whatsapp],
+    ["STORE_NAME", "Nome exibido no site", s.storeName, true],
+    ["PIX_KEY", "Chave Pix exibida após a reserva", s.pixKey ? "configurada" : "não configurada", !!s.pixKey],
+    ["DELIVERY_CITY", "Cidade/região de atendimento", s.delivery.city, true],
+    ["DELIVERY_FEE / DELIVERY_DAYS", "Legado: não são usados no checkout atual", "entrega combinada pelo WhatsApp", true],
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Configurações</h1>
+        <p className="text-sm text-neutral-500">
+          Somente leitura. Defina as variáveis de ambiente do servidor e reinicie o app.
+        </p>
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border border-line">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-surface text-neutral-400">
+            <tr>
+              <th className="p-3">Variável</th>
+              <th className="p-3">Descrição</th>
+              <th className="p-3">Valor atual</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([key, desc, value, ok]) => (
+              <tr key={key} className="border-t border-line">
+                <td className="p-3 font-mono text-xs">{key}</td>
+                <td className="p-3 text-neutral-400">{desc}</td>
+                <td className={`p-3 ${ok ? "text-neon" : "text-amber-400"}`}>{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="rounded-xl border border-line bg-surface p-5 text-sm text-neutral-400">
+        <p className="mb-1 font-semibold text-white">Entrega combinada</p>
+        O checkout não pede CPF nem endereço. Entrega/retirada e eventual taxa de
+        deslocamento são combinadas pelo WhatsApp. Cidade de referência: {s.delivery.city}/
+        {s.delivery.uf}.
+      </div>
+    </div>
+  );
+}
