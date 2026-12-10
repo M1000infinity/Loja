@@ -1,0 +1,26 @@
+/* Distinctive depth and movement for the referral chests and store promotions. */
+.treasure-chest {
+  overflow: visible;
+  filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .38));
+  transform-origin: 50% 86%;
+}
+.treasure-chest-open .chest-lid { transform: rotate(-7deg) translateY(-3px); transform-origin: 47% 75%; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+.chest-card { transition: transform .5s cubic-bezier(.16,1,.3,1), border-color .4s, box-shadow .5s; }
+.chest-card:hover { transform: translateY(-7px); border-color: rgba(216,162,74,.45); box-shadow: 0 24px 65px -35px rgba(216,162,74,.35); }
+.chest-locked { animation: chest-breathe 4s ease-in-out infinite; }
+.chest-card:hover .chest-locked { animation: chest-jiggle .55s ease-in-out both; }
+.chest-unlocked { animation: chest-float 3.8s ease-in-out infinite; }
+.chest-hero-float { animation: chest-hero 6s ease-in-out infinite; }
+.chest-sparkles { transform-origin: center; animation: chest-sparkle 2.4s ease-in-out infinite alternate; }
+.referral-promo { background: radial-gradient(ellipse at 90% 15%, rgba(216,162,74,.12), transparent 44%), linear-gradient(118deg, #17130f 0%, #0e0c0a 54%, #17110b 100%); }
+.referral-promo::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.035) 48%, transparent 68%); transform: translateX(-100%); animation: promo-glint 9s 1.2s ease-in-out infinite; }
+.push-subscribe-card { background-image: radial-gradient(ellipse at 0% 50%, rgba(216,162,74,.055), transparent 60%); }
+@keyframes chest-float { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-7px) rotate(1deg); } }
+@keyframes chest-hero { 0%,100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-13px) rotate(-2deg); } }
+@keyframes chest-breathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.015); } }
+@keyframes chest-jiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg) translateY(-4px); } 75% { transform: rotate(3deg) translateY(-4px); } }
+@keyframes chest-sparkle { from { opacity: .45; transform: scale(.94); } to { opacity: 1; transform: scale(1.05); } }
+@keyframes promo-glint { 0%, 72%, 100% { transform: translateX(-100%); } 90% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .treasure-chest, .treasure-chest-open .chest-lid, .chest-card, .chest-locked, .chest-unlocked, .chest-hero-float, .chest-sparkles, .referral-promo::after { animation: none !important; transition: none !important; transform: none !important; }
+}
